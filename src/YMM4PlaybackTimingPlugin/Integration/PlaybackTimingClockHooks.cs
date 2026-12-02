@@ -57,7 +57,7 @@ internal static partial class PlaybackTimingClockHooks
         catch (Exception error) { DisablePlayer(__instance, "position-getter:" + error.GetType().Name); }
     }
 
-    public static void PositionSetterPostfix(object __instance, TimeSpan __0)
+    public static void PositionSetterPostfix(object __instance)
     {
         using var callback = TryEnter();
         if (callback is null) return;

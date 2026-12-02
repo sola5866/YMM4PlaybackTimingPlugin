@@ -28,7 +28,7 @@ internal sealed class PreviewPlaybackClockState
 {
     private const long MaximumAnchorCorrectionTicks = 250 * TimeSpan.TicksPerMillisecond;
     private const long SeekDiscontinuityTicks = 100 * TimeSpan.TicksPerMillisecond;
-    private readonly object gate = new();
+    private readonly Lock gate = new();
     private readonly long frequency;
     private bool active;
     private bool pausing;
