@@ -18,7 +18,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Reference Include="SharpGen.Runtime"><HintPath>$(YMM4DirPath)SharpGen.Runtime.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="SharpGen.Runtime">
+      <HintPath>$(YMM4DirPath)SharpGen.Runtime.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
     <Reference Include="YukkuriMovieMaker">
       <HintPath>$(YMM4DirPath)\YukkuriMovieMaker.dll</HintPath>
       <Private>true</Private>

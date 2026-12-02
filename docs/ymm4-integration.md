@@ -19,7 +19,7 @@
 | `TimelineAudioPlayer.PlaybackRate`、`AudioPlayer.PlaybackRate`、`AudioPlayer.PlaybackRateMode`、`YMMSettings.AudioPlayerPlaybackRateMode` の取得 | 各ゲッターの `Postfix` | YMM4の音声位置更新ループが要求値とバックエンドの値を比較する箇所を観測し、バックエンドの切り替えに備えて現在位置を保持する。 | `PlaybackTimingClockHooks.Audio.cs` |
 | `TimelineVideoPlayer.Dispose(bool)` と `TimelineSource.Dispose(bool)` | `Prefix` と `Finalizer` | 管理対象を破棄する呼び出しで、新しい待機を受け付けなくし、対応する候補やセッションを失効させる。 | `PlaybackTimingDrawHooks.cs` |
 
-パッチの登録は [PlaybackTimingPatchRegistration.cs](../src/YMM4PlaybackTimingPlugin/Integration/PlaybackTimingPatchRegistration.cs) にあります。各パッチの処理は [PlaybackTimingDrawHooks.cs](../src/YMM4PlaybackTimingPlugin/Integration/PlaybackTimingDrawHooks.cs)、[PlaybackTimingClockHooks.cs](../src/YMM4PlaybackTimingPlugin/Integration/PlaybackTimingClockHooks.cs)、[PlaybackTimingClockHooks.Audio.cs](../src/YMM4PlaybackTimingPlugin/Integration/PlaybackTimingClockHooks.Audio.cs) にあります。
+パッチの登録は [PlaybackTimingPatchRegistration.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlaybackTimingPatchRegistration.cs) にあります。各パッチの処理は [PlaybackTimingDrawHooks.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerDraw/PlaybackTimingDrawHooks.cs)、[PlaybackTimingClockHooks.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerClock/PlaybackTimingClockHooks.cs)、[PlaybackTimingClockHooks.Audio.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerClock/PlaybackTimingClockHooks.Audio.cs) にあります。
 
 ## 診断のパッチ
 
@@ -30,13 +30,13 @@
 | `TimelineAudioPlayer.IsPlaying` の設定 | `Postfix` | 計測モデルに再生状態を反映する。 |
 | `TimelineVideoPlayer.SeekAsync(TimeSpan)` と `TimelineAudioPlayer.PlaybackRate` の設定 | `Prefix` | シークや速度変更の前に計測区間を区切る。 |
 
-パッチの登録と処理本体は [PreviewDiagnosticsHooks.cs](../src/YMM4PlaybackTimingPlugin/Integration/PreviewDiagnosticsHooks.cs)、結果の意味は[プレビュー再生診断](preview-diagnostics.md#計測値の定義)にあります。
+パッチの登録と処理本体は [PreviewDiagnosticsHooks.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerDiagnostics/PreviewDiagnosticsHooks.cs)、結果の意味は[プレビュー再生診断](preview-diagnostics.md#計測値の定義)にあります。
 
 ## YMM4更新時に確認する前提
 
-- **再生メソッドと状態** — 型の継承関係、メソッドのシグネチャ、`Position` などのアクセサーが触るフィールド、音声停止時のバックエンド解放と `IsPlaying = false` の順序、音声位置更新ループの速度・モード比較を検査します。[PreviewNativePlaybackContract.cs](../src/YMM4PlaybackTimingPlugin/Integration/PreviewNativePlaybackContract.cs)
-- **映像ワーカーと待機位置** — `BeginVideoTask` の `Task.Run` から実際のワーカーを特定し、候補時刻が `Update` に渡り、`Draw` のあとにYMM4の待機判定と `Present` が続くことを確認します。`Update` のロックが `finally` で解放され、ワーカーの呼び出し経路がプラグインの待機をまたいでロックを保持しない構造も検査します。[PreviewNativeVideoLoopContract.cs](../src/YMM4PlaybackTimingPlugin/Integration/PreviewNativeVideoLoopContract.cs)・[PreviewNativePacingContract.cs](../src/YMM4PlaybackTimingPlugin/Integration/PreviewNativePacingContract.cs)
-- **他のHarmonyパッチとの併用** — クロックやワーカー本体などに外部パッチがある場合、再生タイミング調整の接続を拒みます。`Draw` や `Update` などの共有箇所では、挿入対象の命令列を検査し、`Draw` と `Update` ではパッチの並びと実行時の状態も照合します。[PlaybackTimingPatchDependencies.cs](../src/YMM4PlaybackTimingPlugin/Integration/PlaybackTimingPatchDependencies.cs)・[PlaybackTimingDrawHooks.cs](../src/YMM4PlaybackTimingPlugin/Integration/PlaybackTimingDrawHooks.cs)
-- **診断の接続** — `Present()` と `SeekAsync(TimeSpan)` の存在、プレビューのウィンドウを取得する内部フィールド、`Present()` 内のDXGI呼び出しが1か所であることを確認します。[PreviewDiagnosticsConnection.cs](../src/YMM4PlaybackTimingPlugin/Diagnostics/PreviewDiagnosticsConnection.cs)・[PreviewDiagnosticsHooks.cs](../src/YMM4PlaybackTimingPlugin/Integration/PreviewDiagnosticsHooks.cs)
+- **再生メソッドと状態** — 型の継承関係、メソッドのシグネチャ、`Position` などのアクセサーが触るフィールド、音声停止時のバックエンド解放と `IsPlaying = false` の順序、音声位置更新ループの速度・モード比較を検査します。[PreviewNativePlaybackContract.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PreviewNativePlaybackContract.cs)
+- **映像ワーカーと待機位置** — `BeginVideoTask` の `Task.Run` から実際のワーカーを特定し、候補時刻が `Update` に渡り、`Draw` のあとにYMM4の待機判定と `Present` が続くことを確認します。`Update` のロックが `finally` で解放され、ワーカーの呼び出し経路がプラグインの待機をまたいでロックを保持しない構造も検査します。[PreviewNativeVideoLoopContract.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerLoop/PreviewNativeVideoLoopContract.cs)・[PreviewNativePacingContract.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerLoop/PreviewNativePacingContract.cs)
+- **他のHarmonyパッチとの併用** — クロックやワーカー本体などに外部パッチがある場合、再生タイミング調整の接続を拒みます。`Draw` や `Update` などの共有箇所では、挿入対象の命令列を検査し、`Draw` と `Update` ではパッチの並びと実行時の状態も照合します。[PlaybackTimingPatchDependencies.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlaybackTimingPatchDependencies.cs)・[PlaybackTimingDrawHooks.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerDraw/PlaybackTimingDrawHooks.cs)
+- **診断の接続** — `Present()` と `SeekAsync(TimeSpan)` の存在、プレビューのウィンドウを取得する内部フィールド、`Present()` 内のDXGI呼び出しが1か所であることを確認します。[PreviewDiagnosticsConnection.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerDiagnostics/PreviewDiagnosticsConnection.cs)・[PreviewDiagnosticsHooks.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerDiagnostics/PreviewDiagnosticsHooks.cs)
 
 接続に失敗したときは[接続失敗時の挙動](plugin-lifecycle.md#接続失敗時の挙動)、変更後の試験は[自動試験の選び方](README.md#自動試験の選び方)を参照してください。

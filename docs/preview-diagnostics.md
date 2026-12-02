@@ -4,7 +4,7 @@ YMM4の「ツール」から「プレビュー再生診断」を開きます。�
 
 ## 計測対象と操作
 
-パネルは開いているタイムラインと同じ `Timeline` を使うプレーヤーを探します。候補は、YMM4の `BeginVideoTask()` で見つけたプレーヤーのうち、編集中でプレビューのホストが表示され、破棄が始まっていないものです。該当するプレーヤーが1つの場合に計測対象にします。対象が切り替わると新しい計測モデルを作成します。[PreviewDiagnosticsService.cs](../src/YMM4PlaybackTimingPlugin/Diagnostics/PreviewDiagnosticsService.cs)・[PlaybackDiagnosticsViewModel.cs](../src/YMM4PlaybackTimingPlugin/Diagnostics/PlaybackDiagnosticsViewModel.cs)
+パネルは開いているタイムラインと同じ `Timeline` を使うプレーヤーを探します。候補は、YMM4の `BeginVideoTask()` で見つけたプレーヤーのうち、編集中でプレビューのホストが表示され、破棄が始まっていないものです。該当するプレーヤーが1つの場合に計測対象にします。対象が切り替わると新しい計測モデルを作成します。[PreviewDiagnosticsService.cs](../src/YMM4PlaybackTimingPlugin/Tools/PreviewDiagnostics/PreviewDiagnosticsService.cs)・[PlaybackDiagnosticsViewModel.cs](../src/YMM4PlaybackTimingPlugin/Tools/PreviewDiagnostics/PlaybackDiagnosticsViewModel.cs)
 
 | 操作 | 動作 |
 | --- | --- |
@@ -26,13 +26,13 @@ YMM4の「ツール」から「プレビュー再生診断」を開きます。�
 
 送信FPSで分かるのは、DXGIが受理した提示要求の頻度です。モニターの項目に表示する Hz はWindowsが報告するリフレッシュレートです。モニターに実際に表示されたフレーム数を測るには別途計測が必要です。
 
-計測をオンにしている間の累計は再生中だけ加算します。再生と停止の切り替え、シーク、速度変更、描画ソースの交換で区間を区切り、FPSと最大送信間隔の履歴を作り直します。描画と送信の開始時に区間番号を取得し、完了時も同じ区間に属する場合に限って集計します。このため、計測停止やリセットより前に開始した処理があとから完了しても累計に入りません。新しい区間のFPSは1秒経過してから表示します。時間窓のバッファが上限に達すると、その区間のFPSと最大送信間隔は欠測扱いになります。[PreviewMeasurements.cs](../src/YMM4PlaybackTimingPlugin/Diagnostics/PreviewMeasurements.cs)・[PreviewDiagnosticsHooks.cs](../src/YMM4PlaybackTimingPlugin/Integration/PreviewDiagnosticsHooks.cs)
+計測をオンにしている間の累計は再生中だけ加算します。再生と停止の切り替え、シーク、速度変更、描画ソースの交換で区間を区切り、FPSと最大送信間隔の履歴を作り直します。描画と送信の開始時に区間番号を取得し、完了時も同じ区間に属する場合に限って集計します。このため、計測停止やリセットより前に開始した処理があとから完了しても累計に入りません。新しい区間のFPSは1秒経過してから表示します。時間窓のバッファが上限に達すると、その区間のFPSと最大送信間隔は欠測扱いになります。[PreviewMeasurements.cs](../src/YMM4PlaybackTimingPlugin/Tools/PreviewDiagnostics/PreviewMeasurements.cs)・[PreviewDiagnosticsHooks.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerDiagnostics/PreviewDiagnosticsHooks.cs)
 
 ## プレビュー領域とモニター情報
 
-**プレビュー全体のサイズ**は、YMM4のプレビュー用ウィンドウハンドルからクライアント領域を物理ピクセル単位で取得します。**映像部分のサイズ**は、描画スレッドで取得した `DrawImage` 直前の変換とDPIを使って映像の四隅を変換し、描画バッファとクライアント領域の比で換算して領域内に収めた値です。ほかのウィンドウが手前に重なっても算出値は同じです。パネルは描画スレッドが記録した値を読みます。[PreviewGeometry.cs](../src/YMM4PlaybackTimingPlugin/Diagnostics/PreviewGeometry.cs)
+**プレビュー全体のサイズ**は、YMM4のプレビュー用ウィンドウハンドルからクライアント領域を物理ピクセル単位で取得します。**映像部分のサイズ**は、描画スレッドで取得した `DrawImage` 直前の変換とDPIを使って映像の四隅を変換し、描画バッファとクライアント領域の比で換算して領域内に収めた値です。ほかのウィンドウが手前に重なっても算出値は同じです。パネルは描画スレッドが記録した値を読みます。[PreviewGeometry.cs](../src/YMM4PlaybackTimingPlugin/Tools/PreviewDiagnostics/DisplayState/PreviewGeometry.cs)
 
-プレビューが複数のモニターにまたがる場合は、最も大きく重なるモニターをWindows APIで選びます。複製表示などで表示先を一意に特定できない場合は、その状態をパネルに表示します。色形式とビット深度はWindowsが報告する値で、SDR・SDR ACM・HDRの分類には新しい表示構成APIを使います。旧APIしか使えない場合は、取得できた色形式とビット深度を表示し、モードは「取得できません」と表示します。[WindowsPreviewDisplay.cs](../src/YMM4PlaybackTimingPlugin/Diagnostics/WindowsPreviewDisplay.cs)
+プレビューが複数のモニターにまたがる場合は、最も大きく重なるモニターをWindows APIで選びます。複製表示などで表示先を一意に特定できない場合は、その状態をパネルに表示します。色形式とビット深度はWindowsが報告する値で、SDR・SDR ACM・HDRの分類には新しい表示構成APIを使います。旧APIしか使えない場合は、取得できた色形式とビット深度を表示し、モードは「取得できません」と表示します。[WindowsPreviewDisplay.cs](../src/YMM4PlaybackTimingPlugin/Tools/PreviewDiagnostics/DisplayState/WindowsPreviewDisplay.cs)
 
 ## 計測とUIの試験
 

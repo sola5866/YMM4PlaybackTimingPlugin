@@ -18,9 +18,9 @@ YMM4再生タイミング調整プラグインは、タイムラインのプレ�
 | ディレクトリ | 役割 |
 | --- | --- |
 | [Composition](../src/YMM4PlaybackTimingPlugin/Composition/) | 内蔵Harmonyの読み込み、パッチ登録、終了処理を担当します。 |
-| [Integration](../src/YMM4PlaybackTimingPlugin/Integration/) | YMM4内部の型、メソッド、命令列を検査し、再生と診断の処理を差し込みます。 |
-| [Playback](../src/YMM4PlaybackTimingPlugin/Playback/) | プレーヤーごとのクロック、フレーム候補、待機期限を管理します。 |
-| [Diagnostics](../src/YMM4PlaybackTimingPlugin/Diagnostics/) | 対象プレビューの特定、計測値の集計、表示情報の取得、診断パネルを担当します。 |
+| [Ymm4Connections/InternalHooks](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/) | YMM4内部の型、メソッド、命令列を検査し、描画、再生クロック、診断の処理を差し込みます。 |
+| [Playback](../src/YMM4PlaybackTimingPlugin/Playback/) | プレーヤーごとのセッションとクロックを管理します。[Pacing](../src/YMM4PlaybackTimingPlugin/Playback/Pacing/) でフレーム候補を記録し、提示前に期限まで待機します。 |
+| [Tools/PreviewDiagnostics](../src/YMM4PlaybackTimingPlugin/Tools/PreviewDiagnostics/) | 計測対象の選択、計測値の集計、診断パネルを担当します。[DisplayState](../src/YMM4PlaybackTimingPlugin/Tools/PreviewDiagnostics/DisplayState/) でプレビュー領域とモニターの情報を取得します。 |
 
 ## ビルドと梱包
 

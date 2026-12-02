@@ -1,10 +1,23 @@
 using System.Reflection;
 using HarmonyLib;
+using YMM4PlaybackTimingPlugin.Playback.Pacing;
 using YMM4PlaybackTimingPlugin.Playback;
+using YMM4PlaybackTimingPlugin.Tests;
 
-if(args is ["--native-loop",var nativeMode])return IndependentNativeLoopTests.Run(nativeMode);
-if(args is ["--plugin-startup"]){IndependentBoundaryTests.PublicEntry();return 0;}
-if(args is ["--diagnostics-ui",var output])return PreviewDiagnosticsUiTests.Run(output);
+if (args is ["--native-loop", var nativeMode])
+{
+    return IndependentNativeLoopTests.Run(nativeMode);
+}
+
+if (args is ["--plugin-startup"])
+{
+    IndependentBoundaryTests.PublicEntry();
+    return 0;
+}
+if (args is ["--diagnostics-ui", var output])
+{
+    return PreviewDiagnosticsUiTests.Run(output);
+}
 
 var tests = new (string Name, Action Run)[]
 {
@@ -125,13 +138,13 @@ static void PreciseWaitRemovesDeadlineWindowYields()
 
 static void WaitProfilesTradeSpinTimeForTimerWait()
 {
-        var lowCpu = RunWaitProfile(PreviewFrameWaitProfile.LowCpu);
-        var balanced = RunWaitProfile(PreviewFrameWaitProfile.Balanced);
-        var lowJitter = RunWaitProfile(PreviewFrameWaitProfile.LowJitter);
-        True(lowCpu.SpinCount < balanced.SpinCount);
-        True(balanced.SpinCount < lowJitter.SpinCount);
-        True(lowCpu.PreciseWaitDurationTicks > balanced.PreciseWaitDurationTicks);
-        True(balanced.PreciseWaitDurationTicks > lowJitter.PreciseWaitDurationTicks);
+    var lowCpu = RunWaitProfile(PreviewFrameWaitProfile.LowCpu);
+    var balanced = RunWaitProfile(PreviewFrameWaitProfile.Balanced);
+    var lowJitter = RunWaitProfile(PreviewFrameWaitProfile.LowJitter);
+    True(lowCpu.SpinCount < balanced.SpinCount);
+    True(balanced.SpinCount < lowJitter.SpinCount);
+    True(lowCpu.PreciseWaitDurationTicks > balanced.PreciseWaitDurationTicks);
+    True(balanced.PreciseWaitDurationTicks > lowJitter.PreciseWaitDurationTicks);
 }
 
 static PreviewFrameDeadlineWaitResult RunWaitProfile(PreviewFrameWaitProfile profile)
@@ -287,25 +300,40 @@ static void LowSpeedDeadlineBypassesOneFrame()
 static void PhaseDiagnosticsPreserveDeadlineOutcomes()
 {
     foreach (var precise in new[] { true, false })
-    foreach (var stopped in new[] { true, false })
-    foreach (var milliseconds in new[] { 16, 600 })
     {
-        PreviewFrameDeadlineWaitResult Run(bool capture)
+        foreach (var stopped in new[] { true, false })
         {
-            var clock = new PreviewPlaybackClockState(1_000_000);
-            var runtime = new VirtualDeadlineRuntime(1_000_000, precise);
-            clock.Start(TimeSpan.Zero, 100, 0);
-            if (stopped) clock.Stop(TimeSpan.Zero, 0);
-            return PreviewFrameDeadlineWait.WaitUntil(clock, TimeSpan.FromMilliseconds(milliseconds), runtime, capturePhaseTimings: capture);
+            foreach (var milliseconds in new[] { 16, 600 })
+            {
+                PreviewFrameDeadlineWaitResult Run(bool capture)
+                {
+                    var clock = new PreviewPlaybackClockState(1_000_000);
+                    var runtime = new VirtualDeadlineRuntime(1_000_000, precise);
+                    clock.Start(TimeSpan.Zero, 100, 0);
+                    if (stopped)
+                    {
+                        clock.Stop(TimeSpan.Zero, 0);
+                    }
+
+                    return PreviewFrameDeadlineWait.WaitUntil(clock, TimeSpan.FromMilliseconds(milliseconds), runtime, capturePhaseTimings: capture);
+                }
+                var measured = Run(true);
+                var normal = Run(false);
+                Equal(measured.Completed, normal.Completed);
+                Equal(measured.Reason, normal.Reason);
+                Equal(measured.StartTimestamp, normal.StartTimestamp);
+                Equal(measured.EndTimestamp, normal.EndTimestamp);
+                Equal(measured.InitialDeadlineTimestamp, normal.InitialDeadlineTimestamp);
+                Equal(measured.FinalDeadlineTimestamp, normal.FinalDeadlineTimestamp);
+                Equal(measured.CoarseWaitCount, normal.CoarseWaitCount);
+                Equal(measured.PreciseWaitCount, normal.PreciseWaitCount);
+                Equal(measured.YieldCount, normal.YieldCount);
+                Equal(measured.SpinCount, normal.SpinCount);
+                Equal(measured.RequestedMilliseconds, normal.RequestedMilliseconds);
+                Equal(measured.ActualMilliseconds, normal.ActualMilliseconds);
+                Equal(0L, normal.CoarseWaitDurationTicks + normal.PreciseWaitDurationTicks + normal.YieldDurationTicks + normal.SpinDurationTicks);
+            }
         }
-        var measured = Run(true); var normal = Run(false);
-        Equal(measured.Completed, normal.Completed); Equal(measured.Reason, normal.Reason);
-        Equal(measured.StartTimestamp, normal.StartTimestamp); Equal(measured.EndTimestamp, normal.EndTimestamp);
-        Equal(measured.InitialDeadlineTimestamp, normal.InitialDeadlineTimestamp); Equal(measured.FinalDeadlineTimestamp, normal.FinalDeadlineTimestamp);
-        Equal(measured.CoarseWaitCount, normal.CoarseWaitCount); Equal(measured.PreciseWaitCount, normal.PreciseWaitCount);
-        Equal(measured.YieldCount, normal.YieldCount); Equal(measured.SpinCount, normal.SpinCount);
-        Equal(measured.RequestedMilliseconds, normal.RequestedMilliseconds); Equal(measured.ActualMilliseconds, normal.ActualMilliseconds);
-        Equal(0L, normal.CoarseWaitDurationTicks + normal.PreciseWaitDurationTicks + normal.YieldDurationTicks + normal.SpinDurationTicks);
     }
 }
 
@@ -389,111 +417,175 @@ static void FailedTimerRechecksCancellation()
 static void True(bool value)
 {
     if (!value)
+    {
         throw new InvalidOperationException("assertion failed");
+    }
 }
 
 static void Equal<T>(T expected, T actual) where T : IEquatable<T>
 {
     if (!expected.Equals(actual))
+    {
         throw new InvalidOperationException($"expected {expected}, actual {actual}");
+    }
 }
 
 static void Near(double expected, double actual, double tolerance)
 {
     if (Math.Abs(expected - actual) > tolerance)
+    {
         throw new InvalidOperationException($"expected {expected} +/- {tolerance}, actual {actual}");
+    }
 }
 
-sealed class VirtualDeadlineRuntime(long frequency, bool preciseWaitSupported = true)
+internal sealed class VirtualDeadlineRuntime(long frequency, bool preciseWaitSupported = true)
     : IPreviewFrameDeadlineRuntime
 {
     private long timestamp;
+
     public long Frequency { get; } = frequency;
+
     public long GetTimestamp() => timestamp;
+
     public void Advance(TimeSpan duration) =>
         timestamp += PreviewFrameDeadlineWait.DurationToTimestampTicks(duration, Frequency);
+
     public void Sleep(TimeSpan duration) => Advance(duration);
+
     public bool TryPreciseWait(TimeSpan duration)
     {
         if (!preciseWaitSupported)
+        {
             return false;
+        }
+
         Advance(duration);
         return true;
     }
+
     public void Yield() => timestamp += Math.Max(1, Frequency / 10_000);
+
     public void SpinOnce() => timestamp += Math.Max(1, Frequency / 100_000);
 }
 
-sealed class StoppingDeadlineRuntime(PreviewPlaybackClockState clock) : IPreviewFrameDeadlineRuntime
+internal sealed class StoppingDeadlineRuntime(PreviewPlaybackClockState clock) : IPreviewFrameDeadlineRuntime
 {
     public long Frequency => 1_000_000;
+
     public long GetTimestamp() => 0;
-    internal int WaitCalls { get; private set; }
+
+    internal int WaitCalls
+    {
+        get;
+        private set;
+    }
+
     public void Sleep(TimeSpan duration) => Stop();
-    public bool TryPreciseWait(TimeSpan duration) { Stop(); return true; }
+
+    public bool TryPreciseWait(TimeSpan duration)
+    {
+        Stop();
+        return true;
+    }
+
     public void Yield() => Stop();
+
     public void SpinOnce() => Stop();
-    private void Stop() { WaitCalls++; clock.Stop(TimeSpan.Zero, 0); }
+
+    private void Stop()
+    {
+        WaitCalls++;
+        clock.Stop(TimeSpan.Zero, 0);
+    }
 }
 
-sealed class FailedTimerDeadlineRuntime(Action<long> onFailure) : IPreviewFrameDeadlineRuntime
+internal sealed class FailedTimerDeadlineRuntime(Action<long> onFailure) : IPreviewFrameDeadlineRuntime
 {
     private long timestamp;
+
     public long Frequency => 1_000_000;
+
     public long GetTimestamp() => timestamp;
-    internal int FallbackCalls { get; private set; }
+
+    internal int FallbackCalls
+    {
+        get;
+        private set;
+    }
+
     public bool TryPreciseWait(TimeSpan duration)
     {
         timestamp += 100_000;
         onFailure(timestamp);
         return false;
     }
+
     public void Sleep(TimeSpan duration) => FallbackCalls++;
+
     public void Yield() => FallbackCalls++;
+
     public void SpinOnce() => FallbackCalls++;
 }
 
-sealed class ReanchoringDeadlineRuntime(PreviewPlaybackClockState clock, long frequency)
+internal sealed class ReanchoringDeadlineRuntime(PreviewPlaybackClockState clock, long frequency)
     : IPreviewFrameDeadlineRuntime
 {
     private long timestamp;
     private bool reanchored;
+
     public long Frequency { get; } = frequency;
+
     public long GetTimestamp() => timestamp;
+
     public void Sleep(TimeSpan duration)
     {
         timestamp += PreviewFrameDeadlineWait.DurationToTimestampTicks(duration, Frequency);
         if (reanchored)
+        {
             return;
+        }
+
         reanchored = true;
         clock.Reanchor(TimeSpan.FromMilliseconds(10), playbackRatePercent: 100, timestamp);
     }
+
     public bool TryPreciseWait(TimeSpan duration) => false;
+
     public void Yield() => timestamp += Math.Max(1, Frequency / 10_000);
+
     public void SpinOnce() => timestamp += Math.Max(1, Frequency / 100_000);
 }
 
-sealed class SeekingDeadlineRuntime(PreviewPlaybackClockState clock, long frequency)
+internal sealed class SeekingDeadlineRuntime(PreviewPlaybackClockState clock, long frequency)
     : IPreviewFrameDeadlineRuntime
 {
     private long timestamp;
     private bool seeked;
+
     public long Frequency { get; } = frequency;
+
     public long GetTimestamp() => timestamp;
+
     public void Sleep(TimeSpan duration) => AdvanceAndSeek(duration);
+
     public bool TryPreciseWait(TimeSpan duration)
     {
         AdvanceAndSeek(duration);
         return true;
     }
+
     public void Yield() => AdvanceAndSeek(TimeSpan.FromMilliseconds(0.1));
+
     public void SpinOnce() => AdvanceAndSeek(TimeSpan.FromMilliseconds(0.01));
 
     private void AdvanceAndSeek(TimeSpan duration)
     {
         timestamp += PreviewFrameDeadlineWait.DurationToTimestampTicks(duration, Frequency);
         if (seeked)
+        {
             return;
+        }
+
         seeked = true;
         if (!clock.ReanchorOrSeek(
                 TimeSpan.FromSeconds(5),
@@ -505,27 +597,36 @@ sealed class SeekingDeadlineRuntime(PreviewPlaybackClockState clock, long freque
     }
 }
 
-sealed class CandidateChangingDeadlineRuntime(object source, long frequency)
+internal sealed class CandidateChangingDeadlineRuntime(object source, long frequency)
     : IPreviewFrameDeadlineRuntime
 {
     private long timestamp;
     private bool changed;
+
     public long Frequency { get; } = frequency;
+
     public long GetTimestamp() => timestamp;
+
     public void Sleep(TimeSpan duration) => AdvanceAndChange(duration);
+
     public bool TryPreciseWait(TimeSpan duration)
     {
         AdvanceAndChange(duration);
         return true;
     }
+
     public void Yield() => AdvanceAndChange(TimeSpan.FromMilliseconds(0.1));
+
     public void SpinOnce() => AdvanceAndChange(TimeSpan.FromMilliseconds(0.01));
 
     private void AdvanceAndChange(TimeSpan duration)
     {
         timestamp += PreviewFrameDeadlineWait.DurationToTimestampTicks(duration, Frequency);
         if (changed)
+        {
             return;
+        }
+
         changed = true;
         PreviewFrameDeadlineRegistry.Register(
             source,

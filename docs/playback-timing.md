@@ -24,7 +24,7 @@ flowchart TD
 
 `TimelineAudioPlayer.Position` の取得時に、プラグインは `AudioPlayer.CurrentPosition` と `StartPosition` の和を音声サンプルとして採取します。通常の採取間隔は約33 ms以上です。音声デバイスがある場合はバックエンドの再生速度を使い、デバイスがなく経過時間を返す経路では100%として補間します。バックエンドが起動するまでは、利用できる保持位置またはYMM4の `Position` を使います。
 
-採取した位置と `Stopwatch` の時刻を補間の基準点にします。同じ再生区間では、補正後も最後に返した位置より戻らないようにし、タイムライン終端を上限にします。これにより、YMM4の音声位置通知の間にも映像側が位置を読み取れます。サンプリングは [PlaybackTimingClockHooks.Audio.cs](../src/YMM4PlaybackTimingPlugin/Integration/PlaybackTimingClockHooks.Audio.cs)、位置と期限の計算は [PreviewPlaybackClock.cs](../src/YMM4PlaybackTimingPlugin/Playback/PreviewPlaybackClock.cs) にあります。
+採取した位置と `Stopwatch` の時刻を補間の基準点にします。同じ再生区間では、補正後も最後に返した位置より戻らないようにし、タイムライン終端を上限にします。これにより、YMM4の音声位置通知の間にも映像側が位置を読み取れます。サンプリングは [PlaybackTimingClockHooks.Audio.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerClock/PlaybackTimingClockHooks.Audio.cs)、位置と期限の計算は [PreviewPlaybackClock.cs](../src/YMM4PlaybackTimingPlugin/Playback/PreviewPlaybackClock.cs) にあります。
 
 ## 描画が終わったあとの待機
 
@@ -32,7 +32,7 @@ flowchart TD
 2. `Draw` の開始時に、候補のソース、連番、ワーカーの `Task` とスレッドを照合します。終了時に `EndDraw()` の成功、例外やキャンセルの有無、パッチ構成とプレーヤーの状態を確認します。候補が最新でクロックが有効な場合に限り、待機に進みます。
 3. クロックは候補のメディア時刻を `Stopwatch` 上の期限に変換します。期限に達している場合や初回計算で500 msを超える場合は、追加待機を省きます。待機中は期限を再計算し、ソースの候補やクロックの世代が変わったら中断します。
 
-待機はWindowsの高分解能待機タイマーを優先し、利用できない場合は残り時間に応じて `Thread.Sleep`、`Thread.Yield`、短いスピン待機を使います。タイマーや `Sleep` に渡す1回分の待機時間は最大50 msで、通常の設定では残り約0.25 msからスピン待機を使います。待機する時点では、`Update` のロックは解放済みです。提示の成否は後続の `Present()` が確定します。[PreviewFrameDeadlineWait.cs](../src/YMM4PlaybackTimingPlugin/Playback/PreviewFrameDeadlineWait.cs)・[PreviewPlaybackSession.cs](../src/YMM4PlaybackTimingPlugin/Playback/PreviewPlaybackSession.cs)
+待機はWindowsの高分解能待機タイマーを優先し、利用できない場合は残り時間に応じて `Thread.Sleep`、`Thread.Yield`、短いスピン待機を使います。タイマーや `Sleep` に渡す1回分の待機時間は最大50 msで、通常の設定では残り約0.25 msからスピン待機を使います。待機する時点では、`Update` のロックは解放済みです。提示の成否は後続の `Present()` が確定します。[PreviewFrameDeadlineWait.cs](../src/YMM4PlaybackTimingPlugin/Playback/Pacing/PreviewFrameDeadlineWait.cs)・[PreviewPlaybackSession.cs](../src/YMM4PlaybackTimingPlugin/Playback/PreviewPlaybackSession.cs)
 
 ## 一時停止・シーク・速度変更
 
@@ -44,7 +44,7 @@ flowchart TD
 | 再生速度や音声の速度モードを変更 | YMM4が異なる速度・モードを検知して音声バックエンドを切り替えるときは、移行時点の位置を保持する。新しいバックエンドの位置が進み、保持位置に追いついたところで補間を再開する。 |
 | ソースの交換・破棄、プレーヤーの破棄 | 対応する候補を失効させる。セッションを終了するときは実行中の待機が抜けてからタイマーを解放する。 |
 
-一時停止時に確定位置を引き継げなかった場合など、クロックを継続できないと判断した場合は位置の補間と追加待機を止め、YMM4の位置に戻ります。[PlaybackTimingClockHooks.cs](../src/YMM4PlaybackTimingPlugin/Integration/PlaybackTimingClockHooks.cs)・[PlaybackTimingClockHooks.Audio.cs](../src/YMM4PlaybackTimingPlugin/Integration/PlaybackTimingClockHooks.Audio.cs)
+一時停止時に確定位置を引き継げなかった場合など、クロックを継続できないと判断した場合は位置の補間と追加待機を止め、YMM4の位置に戻ります。[PlaybackTimingClockHooks.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerClock/PlaybackTimingClockHooks.cs)・[PlaybackTimingClockHooks.Audio.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerClock/PlaybackTimingClockHooks.Audio.cs)
 
 ## YMM4の再生ループを使った試験
 

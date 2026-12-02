@@ -1,10 +1,10 @@
 # プラグインの起動と終了
 
-YMM4が `YMM4PlaybackTimingPlugin` を生成すると、コンストラクターが再生タイミング調整を初期化します。診断パネルは、同じDLLにある `PlaybackDiagnosticsPlugin` がYMM4のツールとして公開します。パネルを開く操作と再生タイミング調整の起動は独立しています。[YMM4PlaybackTimingPlugin.cs](../src/YMM4PlaybackTimingPlugin/YMM4PlaybackTimingPlugin.cs)・[PlaybackDiagnosticsPlugin.cs](../src/YMM4PlaybackTimingPlugin/Diagnostics/PlaybackDiagnosticsPlugin.cs)
+YMM4が `YMM4PlaybackTimingPlugin` を生成すると、コンストラクターが再生タイミング調整を初期化します。診断パネルは、同じDLLにある `PlaybackDiagnosticsPlugin` がYMM4のツールとして公開します。パネルを開く操作と再生タイミング調整の起動は独立しています。[YMM4PlaybackTimingPlugin.cs](../src/YMM4PlaybackTimingPlugin/YMM4PlaybackTimingPlugin.cs)・[PlaybackDiagnosticsPlugin.cs](../src/YMM4PlaybackTimingPlugin/Tools/PreviewDiagnostics/PlaybackDiagnosticsPlugin.cs)
 
 ## YMM4での発見と内蔵Harmony
 
-YMM4はプラグインを発見するため、コンストラクターの実行より先にアセンブリ内の型を列挙します。モジュール初期化前に型を列挙できるよう、型のフィールドやコンパイラーが生成する型のインターフェースからHarmonyの即時解決を要求する形を避けています。たとえば `PatchSpec` は `HarmonyPatchType` を整数のフィールドに格納し、Transpilerは命令のリストを組み立てて返します。[PlaybackTimingPatchRegistration.cs](../src/YMM4PlaybackTimingPlugin/Integration/PlaybackTimingPatchRegistration.cs)・[PreviewDiagnosticsHooks.cs](../src/YMM4PlaybackTimingPlugin/Integration/PreviewDiagnosticsHooks.cs)
+YMM4はプラグインを発見するため、コンストラクターの実行より先にアセンブリ内の型を列挙します。モジュール初期化前に型を列挙できるよう、型のフィールドやコンパイラーが生成する型のインターフェースからHarmonyの即時解決を要求する形を避けています。たとえば `PatchSpec` は `HarmonyPatchType` を整数のフィールドに格納し、Transpilerは命令のリストを組み立てて返します。[PlaybackTimingPatchRegistration.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlaybackTimingPatchRegistration.cs)・[PreviewDiagnosticsHooks.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerDiagnostics/PreviewDiagnosticsHooks.cs)
 
 製品DLLにはHarmony 2.4.2の `0Harmony.dll` を埋め込んでいます。モジュール初期化時に製品と同じ `AssemblyLoadContext` へ依存関係の解決処理を登録し、`0Harmony` の解決が必要になったときにリソースからメモリへ読み込みます。同じ版がそのコンテキストにすでに読み込まれていれば、その実体が使われます。製品のプラグインDLLは単体で配布し、YMM4 SDKのDLLはホストから参照します。表示名は製品DLL内のリソースから読み込み、日本語の環境では日本語名、それ以外では英語名を表示します。[EmbeddedHarmony.cs](../src/YMM4PlaybackTimingPlugin/Composition/EmbeddedHarmony.cs)・[YMM4PlaybackTimingPlugin.csproj](../src/YMM4PlaybackTimingPlugin/YMM4PlaybackTimingPlugin.csproj)
 
@@ -14,7 +14,7 @@ YMM4はプラグインを発見するため、コンストラクターの実行�
 2. YMM4内部の型や命令列、既存のHarmonyパッチを検査してから、再生タイミング用のパッチを登録します。その後、診断用フックの登録を試みます。対象と前提は[YMM4への変更箇所](ymm4-integration.md)にあります。
 3. 登録後に `Draw` と `Update` のパッチ構成を確認します。両メソッドでこのプラグインの `Postfix` が最後になることなどを確認した時点で構成を記録し、クロック処理を有効化します。
 
-登録後に `Draw` や `Update` のパッチ構成が変わった場合は、確認済みの構成と一致するまで追加待機を行いません。実行中のワーカーやコールバックがない状態で次の `BeginVideoTask()` に入ると、構成の再確認を試みます。再確認に失敗した場合は停止処理に進みます。[PlaybackTimingRegistrationOwner.cs](../src/YMM4PlaybackTimingPlugin/Composition/PlaybackTimingRegistrationOwner.cs)・[PlaybackTimingDrawHooks.cs](../src/YMM4PlaybackTimingPlugin/Integration/PlaybackTimingDrawHooks.cs)
+登録後に `Draw` や `Update` のパッチ構成が変わった場合は、確認済みの構成と一致するまで追加待機を行いません。実行中のワーカーやコールバックがない状態で次の `BeginVideoTask()` に入ると、構成の再確認を試みます。再確認に失敗した場合は停止処理に進みます。[PlaybackTimingRegistrationOwner.cs](../src/YMM4PlaybackTimingPlugin/Composition/PlaybackTimingRegistrationOwner.cs)・[PlaybackTimingDrawHooks.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerDraw/PlaybackTimingDrawHooks.cs)
 
 ## 接続失敗時の挙動
 
@@ -60,5 +60,7 @@ dotnet run --project tests/YMM4PlaybackTimingPlugin.Loading.Tests -c Release --n
 再生ループ試験の環境は[YMM4の再生ループを使った試験](playback-timing.md#ymm4の再生ループを使った試験)、各モードの実装は [YMM4PlaybackTimingPlugin.Loading.Tests の Program.cs](../tests/YMM4PlaybackTimingPlugin.Loading.Tests/Program.cs) にあります。
 
 ## YMM4実機での確認
+
+旧版で診断パネルを開いていた場合は、更新後に「ツール」から「プレビュー再生診断」を開き直してください。YMM4がレイアウトに保存する診断パネルの型名が変わるため、以前の配置は自動で復元されません。
 
 配布前に、YMM4標準インストーラーを使って `YMM4PlaybackTimingPlugin.ymme` の新規導入と既存バージョンからの更新を確認します。YMM4がプラグインを発見して自動起動すること、プレビューの再生・停止とYMM4の終了ができることを確認します。他のプラグインとの併用を対象とする場合は、その組み合わせでも確認します。第三者ライブラリの権利情報は [THIRD-PARTY-NOTICES.txt](../THIRD-PARTY-NOTICES.txt) にあります。
