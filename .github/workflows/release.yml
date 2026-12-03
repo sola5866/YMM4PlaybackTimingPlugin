@@ -66,7 +66,21 @@ jobs:
           "YMM4_DIR=$($assemblies[0].DirectoryName)" >> $env:GITHUB_ENV
 
       - name: Build the solution
-        run: dotnet build YMM4PlaybackTimingPlugin.slnx -c Release
+        run: |
+          dotnet restore YMM4PlaybackTimingPlugin.slnx
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $project = 'src/YMM4PlaybackTimingPlugin/YMM4PlaybackTimingPlugin.csproj'
+          $harmonyPackage = dotnet msbuild $project -nologo -p:Configuration=Release -getProperty:PkgLib_Harmony
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ([string]::IsNullOrWhiteSpace($harmonyPackage)) { throw 'NuGet did not resolve the Lib.Harmony package location.' }
+
+          $inputHarmony = Join-Path $harmonyPackage 'lib/net11.0/0Harmony.dll'
+          $releaseHarmony = Join-Path $env:RUNNER_TEMP 'release-0Harmony.dll'
+          dotnet run --file tools/release-build-paths.cs -- prepare-harmony $inputHarmony $releaseHarmony
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          dotnet build YMM4PlaybackTimingPlugin.slnx -c Release --no-restore -p:DebugType=none -p:ContinuousIntegrationBuild=true "-p:HarmonyEmbeddedAssemblyPath=$releaseHarmony"
 
       - name: Run the plugin tests
         run: dotnet run --project tests/YMM4PlaybackTimingPlugin.Tests -c Release --no-build
@@ -88,6 +102,9 @@ jobs:
 
           $verifiedPackage = Join-Path $env:RUNNER_TEMP 'verified-package'
           [IO.Compression.ZipFile]::ExtractToDirectory($package.Archive, $verifiedPackage)
+          dotnet run --file tools/release-build-paths.cs -- verify-package $verifiedPackage
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
           $dll = Join-Path $verifiedPackage 'YMM4PlaybackTimingPlugin.dll'
           dotnet run --project tests/YMM4PlaybackTimingPlugin.Loading.Tests -c Release --no-build -- embedded $dll $env:YMM4_DIR
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -43,6 +43,8 @@ YMM4への導入と動作確認は、梱包後に[YMM4実機での確認](plugin
 
 [Build and release](../.github/workflows/release.yml) は、公式のYMM4 Lite 4.58.0.0のZIPを取得し、固定したSHA-256と照合してからビルドに使います。Releaseビルド、基本の自動試験、梱包、`.ymme` 内のDLLの読み込み試験を実行します。
 
+公開用のプラグインDLLはPDBなしでビルドします。内蔵Harmonyは一時コピーを使い、PDBのパスをファイル名に置き換え、MonoModのビルド先を含むmacOS ARM64用ヘルパーをWindows向け配布物から除きます。梱包後にビルド環境の絶対パスが検出された場合は、成果物のアップロードと下書きリリースの作成を停止します。Harmonyが実行時に使うOSの固定パスは配布物に残ります。
+
 - ワークフローを既定ブランチに置くと、Actions画面から手動実行できます。検証済みの `.ymme` は実行結果のArtifactsから取得できます。
 - プロジェクトの `Version` と一致するタグ（0.2.0の場合は `v0.2.0`）をpushすると、検証済みの `.ymme` を添付した下書きリリースを作成します。[YMM4実機での確認](plugin-lifecycle.md#ymm4実機での確認)を済ませてから、GitHubのReleases画面で公開します。
 

@@ -11,12 +11,13 @@
     <AssemblyTitle>YMM4 Playback Timing Plugin</AssemblyTitle>
     <Product>YMM4 Playback Timing Plugin</Product>
     <Version>0.2.0</Version>
+    <HarmonyEmbeddedAssemblyPath Condition="'$(HarmonyEmbeddedAssemblyPath)' == ''">$(PkgLib_Harmony)/lib/net11.0/0Harmony.dll</HarmonyEmbeddedAssemblyPath>
   </PropertyGroup>
   <ItemGroup>
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.9" GeneratePathProperty="true" />
-    <EmbeddedResource Include="$(PkgLib_Harmony)/lib/net11.0/0Harmony.dll" LogicalName="YMM4PlaybackTimingPlugin.Dependencies.0Harmony.dll" />
+    <EmbeddedResource Include="$(HarmonyEmbeddedAssemblyPath)" LogicalName="YMM4PlaybackTimingPlugin.Dependencies.0Harmony.dll" />
     <None Include="../../THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="Always" />
     <Reference Include="YukkuriMovieMaker">
       <HintPath>$(YMM4DirPath)YukkuriMovieMaker.dll</HintPath>
