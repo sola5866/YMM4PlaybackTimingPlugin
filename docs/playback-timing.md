@@ -44,14 +44,3 @@ flowchart TD
 | 再生速度や音声の速度モードを変更 | YMM4が異なる速度・モードを検知して音声バックエンドを切り替えるときは、移行時点の位置を保持する。新しいバックエンドの位置が進み、保持位置に追いついたところで補間を再開する。 |
 | ソースの交換・破棄、プレーヤーの破棄 | 対応する候補を失効させる。セッションを終了するときは実行中の待機が抜けてからタイマーを解放する。 |
 
-一時停止時に確定位置を引き継げなかった場合など、クロックを継続できないと判断した場合は位置の補間と追加待機を止め、YMM4の位置に戻ります。[PlaybackTimingClockHooks.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerClock/PlaybackTimingClockHooks.cs)・[PlaybackTimingClockHooks.Audio.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerClock/PlaybackTimingClockHooks.Audio.cs)
-
-## YMM4の再生ループを使った試験
-
-[Releaseビルド](README.md#ビルドと梱包)のあと、`warm-long` でYMM4の再生ループを事前に動かし、パッチ登録後に180フレーム分の再生が進むことを確認します。
-
-```powershell
-dotnet run --project tests/YMM4PlaybackTimingPlugin.Tests -c Release --no-build -- --native-loop warm-long
-```
-
-再生ループの試験には、非表示のウィンドウ、素材アイテムを持たない16 × 16 px・60 fpsのタイムライン、実デバイスを使わない音声バックエンドを使います。実際の音声出力やモニターの表示FPSを確認するには別途実機での測定が必要です。[IndependentNativeLoopTests.cs](../tests/YMM4PlaybackTimingPlugin.Tests/IndependentNativeLoopTests.cs)
