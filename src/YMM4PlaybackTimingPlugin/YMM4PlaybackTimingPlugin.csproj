@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
@@ -10,13 +10,13 @@
     <RootNamespace>YMM4PlaybackTimingPlugin</RootNamespace>
     <AssemblyTitle>YMM4 Playback Timing Plugin</AssemblyTitle>
     <Product>YMM4 Playback Timing Plugin</Product>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
-    <PackageReference Include="Lib.Harmony" Version="2.4.2" GeneratePathProperty="true" />
-    <EmbeddedResource Include="$(PkgLib_Harmony)/lib/net10.0/0Harmony.dll" LogicalName="YMM4PlaybackTimingPlugin.Dependencies.0Harmony.dll" />
+    <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.9" GeneratePathProperty="true" />
+    <EmbeddedResource Include="$(PkgLib_Harmony)/lib/net11.0/0Harmony.dll" LogicalName="YMM4PlaybackTimingPlugin.Dependencies.0Harmony.dll" />
     <None Include="../../THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="Always" />
     <Reference Include="YukkuriMovieMaker">
       <HintPath>$(YMM4DirPath)YukkuriMovieMaker.dll</HintPath>

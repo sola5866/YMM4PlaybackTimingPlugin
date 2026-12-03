@@ -266,11 +266,11 @@ namespace YMM4PlaybackTimingPlugin.Tests
                     return false;
                 }
 
-                timestamp += PreviewFrameDeadlineWait.DurationToTimestampTicks(duration, Frequency);
+                timestamp += DeadlineTestTime.ToTimestampTicks(duration, Frequency);
                 return true;
             }
 
-            public void Sleep(TimeSpan duration) => timestamp += PreviewFrameDeadlineWait.DurationToTimestampTicks(duration, Frequency);
+            public void Sleep(TimeSpan duration) => timestamp += DeadlineTestTime.ToTimestampTicks(duration, Frequency);
 
             public void Yield() => timestamp += 100;
 

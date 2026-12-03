@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup>
+    <YMM4DirPath Condition="'$(YMM4_DIR)' == ''">D:\YMM4\</YMM4DirPath>
+  </PropertyGroup>
+</Project>

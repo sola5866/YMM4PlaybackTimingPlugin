@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -17,7 +16,6 @@ using YMM4PlaybackTimingPlugin.Ymm4Connections.InternalHooks.PlayerDraw;
 using YMM4PlaybackTimingPlugin.Ymm4Connections.InternalHooks.PlayerLoop;
 using YMM4PlaybackTimingPlugin.Ymm4Connections.InternalHooks;
 using YukkuriMovieMaker.Player.Audio;
-using YukkuriMovieMaker.Project.Items;
 using YukkuriMovieMaker.Project;
 
 namespace YMM4PlaybackTimingPlugin.Tests
@@ -228,9 +226,8 @@ namespace YMM4PlaybackTimingPlugin.Tests
                     timeline.VideoInfo.Width = 16;
                     timeline.VideoInfo.Height = 16;
                     timeline.VideoInfo.FPS = 60;
-                    // 後方に置いたアイテムで YMM4 の再生区間を延ばす。短い試験再生中にそのソースは評価されない。
-                    timeline.Items = ImmutableList.Create<IItem>(new ShapeItem { Frame = 10000, Length = 600 });
-                    timeline.RefreshTimelineLengthAndMaxLayer();
+                    // 素材プラグインを読み込まず、再生ループが参照するタイムライン長だけを設定する。
+                    typeof(Timeline).GetProperty(nameof(Timeline.Length))!.SetValue(timeline, 10600);
                     var scenes = new Scenes(false);
                     scenes.AddScene(timeline);
                     var host = new WindowsFormsHost { Width = 16, Height = 16 };

@@ -57,7 +57,7 @@ namespace YMM4PlaybackTimingPlugin.Loading.Tests
                 Parallel.For(
                     0,
                     loads.Length,
-                    i => loads[i] = AssemblyLoadContext.Default.LoadFromAssemblyName(new AssemblyName("0Harmony, Version=2.4.2.0, Culture=neutral, PublicKeyToken=null")));
+                    i => loads[i] = AssemblyLoadContext.Default.LoadFromAssemblyName(new AssemblyName("0Harmony, Version=3.0.0.0, Culture=neutral, PublicKeyToken=null")));
                 Check(loads.All(a => ReferenceEquals(a, loads[0])), "parallel resolution returned duplicate assemblies");
             }
             var plugin = Activator.CreateInstance(playbackEntry)!;

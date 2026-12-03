@@ -6,7 +6,7 @@ YMM4が `YMM4PlaybackTimingPlugin` を生成すると、コンストラクター
 
 YMM4はプラグインを発見するため、コンストラクターの実行より先にアセンブリ内の型を列挙します。モジュール初期化前に型を列挙できるよう、型のフィールドやコンパイラーが生成する型のインターフェースからHarmonyの即時解決を要求する形を避けています。たとえば `PatchSpec` は `HarmonyPatchType` を整数のフィールドに格納し、Transpilerは命令のリストを組み立てて返します。[PlaybackTimingPatchRegistration.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlaybackTimingPatchRegistration.cs)・[PreviewDiagnosticsHooks.cs](../src/YMM4PlaybackTimingPlugin/Ymm4Connections/InternalHooks/PlayerDiagnostics/PreviewDiagnosticsHooks.cs)
 
-製品DLLにはHarmony 2.4.2の `0Harmony.dll` を埋め込んでいます。モジュール初期化時に製品と同じ `AssemblyLoadContext` へ依存関係の解決処理を登録し、`0Harmony` の解決が必要になったときにリソースからメモリへ読み込みます。同じ版がそのコンテキストにすでに読み込まれていれば、その実体が使われます。製品のプラグインDLLは単体で配布し、YMM4 SDKのDLLはホストから参照します。表示名は製品DLL内のリソースから読み込み、日本語の環境では日本語名、それ以外では英語名を表示します。[EmbeddedHarmony.cs](../src/YMM4PlaybackTimingPlugin/Composition/EmbeddedHarmony.cs)・[YMM4PlaybackTimingPlugin.csproj](../src/YMM4PlaybackTimingPlugin/YMM4PlaybackTimingPlugin.csproj)
+製品DLLにはHarmony 3.0.0-rc.9の `0Harmony.dll` を埋め込んでいます。モジュール初期化時に製品と同じ `AssemblyLoadContext` へ依存関係の解決処理を登録し、`0Harmony` の解決が必要になったときにリソースからメモリへ読み込みます。同じ版がそのコンテキストにすでに読み込まれていれば、その実体が使われます。製品のプラグインDLLは単体で配布し、YMM4 SDKのDLLはホストから参照します。表示名は製品DLL内のリソースから読み込み、日本語の環境では日本語名、それ以外では英語名を表示します。[EmbeddedHarmony.cs](../src/YMM4PlaybackTimingPlugin/Composition/EmbeddedHarmony.cs)・[YMM4PlaybackTimingPlugin.csproj](../src/YMM4PlaybackTimingPlugin/YMM4PlaybackTimingPlugin.csproj)
 
 ## パッチ登録と有効化
 
@@ -41,10 +41,11 @@ YMM4はプラグインを発見するため、コンストラクターの実行�
 dotnet run --project tests/YMM4PlaybackTimingPlugin.Tests -c Release --no-build -- --plugin-startup
 ```
 
-梱包済みのDLLについては、製品とHarmonyへのビルド時参照を持たない専用ホストで、型の列挙、自動起動、終了を確認します。[梱包](README.md#ビルドと梱包)を済ませて、`package/` 内のDLLの絶対パスを指定します。
+梱包済みのDLLについては、製品とHarmonyへのビルド時参照を持たない専用ホストで、型の列挙、自動起動、終了を確認します。[梱包](README.md#ビルドと梱包)を済ませて、`package/` 内のDLLと、ビルドに使ったYMM4のフォルダーを指定します。
 
 ```powershell
-dotnet run --project tests/YMM4PlaybackTimingPlugin.Loading.Tests -c Release --no-build -- embedded '生成package内のYMM4PlaybackTimingPlugin.dllの絶対path' $env:YMM4_DIR
+$ymm4Dir = 'C:\YMM4Lite-4.58.0.0'
+dotnet run --project tests/YMM4PlaybackTimingPlugin.Loading.Tests -c Release --no-build -- embedded 'artifacts/release-check/package/YMM4PlaybackTimingPlugin.dll' $ymm4Dir
 ```
 
 ホストの引数は `mode 製品DLL YMM4フォルダー [追加DLL]` です。内蔵Harmonyの解決を確認できるよう、ホストの出力先と製品DLLのフォルダーには `0Harmony.dll` がない状態で実行します。外部Harmonyを渡す試験では、別フォルダーのDLLを指定します。
@@ -53,8 +54,8 @@ dotnet run --project tests/YMM4PlaybackTimingPlugin.Loading.Tests -c Release --n
 | --- | --- | --- |
 | `embedded` | 内蔵Harmonyによる起動と終了 | 不要 |
 | `parallel` | 並行して読み込んでも同じHarmonyの実体が使われること | 不要 |
-| `external-first` | 同版の外部Harmonyを先に読み込んだ場合の共有 | Harmony 2.4.2のDLL |
-| `embedded-first` | 内蔵Harmonyを先に読み込んだ場合の共有 | Harmony 2.4.2のDLL |
+| `external-first` | 同版の外部Harmonyを先に読み込んだ場合の共有 | Harmony 3.0.0-rc.9の `lib/net11.0/0Harmony.dll` |
+| `embedded-first` | 内蔵Harmonyを先に読み込んだ場合の共有 | Harmony 3.0.0-rc.9の `lib/net11.0/0Harmony.dll` |
 | `native-loop` | 内蔵Harmonyを使った再生ループの `warm-long` | ビルド済みの `YMM4PlaybackTimingPlugin.Tests.dll` |
 
 再生ループ試験の環境は[YMM4の再生ループを使った試験](playback-timing.md#ymm4の再生ループを使った試験)、各モードの実装は [YMM4PlaybackTimingPlugin.Loading.Tests の Program.cs](../tests/YMM4PlaybackTimingPlugin.Loading.Tests/Program.cs) にあります。

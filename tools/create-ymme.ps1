@@ -17,7 +17,7 @@ if (Test-Path -LiteralPath $OutputRoot) {
 }
 
 $name = 'YMM4PlaybackTimingPlugin'
-$output = Join-Path $repository "src/$name/bin/$Configuration/net10.0-windows10.0.19041.0"
+$output = Join-Path $repository "src/$name/bin/$Configuration/net11.0-windows10.0.19041.0"
 if (-not (Test-Path -LiteralPath (Join-Path $output "$name.dll"))) {
     throw 'Build the solution before packaging.'
 }

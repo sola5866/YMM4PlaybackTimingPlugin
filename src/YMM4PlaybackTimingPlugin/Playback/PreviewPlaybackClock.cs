@@ -8,16 +8,7 @@ namespace YMM4PlaybackTimingPlugin.Playback
         string Reason,
         long Generation,
         long AnchorMediaTicks,
-        long AnchorTimestamp,
-        double PlaybackRateRatio,
-        long LastPublishedMediaTicks,
-        long MaximumMediaTicks);
-
-    internal readonly record struct PreviewPlaybackDiagnosticSnapshot(
-        long ProjectedMediaTicks,
-        long AnchorCorrectionSignedTotalTicks,
-        long AnchorCorrectionAbsoluteTotalTicks,
-        long AnchorCorrectionCount);
+        long LastPublishedMediaTicks);
 
     /// <summary>
     /// プレーヤーごとに、同じ再生区間では逆行しないメディア時刻を返す。
@@ -40,9 +31,6 @@ namespace YMM4PlaybackTimingPlugin.Playback
         private double playbackRateRatio = 1.0;
         private long lastPublishedMediaTicks;
         private long maximumMediaTicks = TimeSpan.MaxValue.Ticks;
-        private long anchorCorrectionSignedTotalTicks;
-        private long anchorCorrectionAbsoluteTotalTicks;
-        private long anchorCorrectionCount;
 
         internal PreviewPlaybackClockState(long? frequency = null)
         {
@@ -74,9 +62,6 @@ namespace YMM4PlaybackTimingPlugin.Playback
                 anchorTimestamp = timestamp;
                 lastPublishedMediaTicks = anchorMediaTicks;
                 maximumMediaTicks = ResolveMaximum(maximumPosition);
-                anchorCorrectionSignedTotalTicks = 0;
-                anchorCorrectionAbsoluteTotalTicks = 0;
-                anchorCorrectionCount = 0;
             }
         }
 
@@ -124,9 +109,6 @@ namespace YMM4PlaybackTimingPlugin.Playback
                     return;
                 }
 
-                anchorCorrectionSignedTotalTicks += correctionTicks;
-                anchorCorrectionAbsoluteTotalTicks += Math.Abs(correctionTicks);
-                anchorCorrectionCount++;
                 anchorMediaTicks = rawTicks;
                 anchorTimestamp = timestamp;
                 playbackRateRatio = ratio;
@@ -267,9 +249,6 @@ namespace YMM4PlaybackTimingPlugin.Playback
                 var correctionTicks = rawTicks - projectedBeforeAnchor;
                 if (Math.Abs(correctionTicks) < SeekDiscontinuityTicks)
                 {
-                    anchorCorrectionSignedTotalTicks += correctionTicks;
-                    anchorCorrectionAbsoluteTotalTicks += Math.Abs(correctionTicks);
-                    anchorCorrectionCount++;
                     anchorMediaTicks = rawTicks;
                     anchorTimestamp = timestamp;
                     playbackRateRatio = ratio;
@@ -284,9 +263,6 @@ namespace YMM4PlaybackTimingPlugin.Playback
                 playbackRateRatio = ratio;
                 maximumMediaTicks = nextMaximum;
                 lastPublishedMediaTicks = rawTicks;
-                anchorCorrectionSignedTotalTicks = 0;
-                anchorCorrectionAbsoluteTotalTicks = 0;
-                anchorCorrectionCount = 0;
                 reason = "active-after-seek";
                 return true;
             }
@@ -388,22 +364,7 @@ namespace YMM4PlaybackTimingPlugin.Playback
                     reason,
                     generation,
                     anchorMediaTicks,
-                    anchorTimestamp,
-                    playbackRateRatio,
-                    lastPublishedMediaTicks,
-                    maximumMediaTicks);
-            }
-        }
-
-        internal PreviewPlaybackDiagnosticSnapshot GetDiagnosticSnapshot(long timestamp)
-        {
-            lock (gate)
-            {
-                return new(
-                    ProjectLocked(timestamp),
-                    anchorCorrectionSignedTotalTicks,
-                    anchorCorrectionAbsoluteTotalTicks,
-                    anchorCorrectionCount);
+                    lastPublishedMediaTicks);
             }
         }
 

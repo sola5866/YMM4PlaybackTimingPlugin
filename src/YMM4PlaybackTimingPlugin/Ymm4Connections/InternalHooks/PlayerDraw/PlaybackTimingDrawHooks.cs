@@ -128,8 +128,6 @@ namespace YMM4PlaybackTimingPlugin.Ymm4Connections.InternalHooks.PlayerDraw
 
         internal static int ActiveForTests => Volatile.Read(ref active);
 
-        internal static long TrustedEmissionForTests => Volatile.Read(ref trustedEmission);
-
         internal static bool IsCompositionCurrent => CompositionCurrent(Volatile.Read(ref trustedEmission));
 
         internal static bool CanRegenerateBeforeWorker

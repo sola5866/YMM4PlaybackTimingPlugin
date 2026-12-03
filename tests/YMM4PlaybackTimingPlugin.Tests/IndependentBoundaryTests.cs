@@ -111,7 +111,7 @@ namespace YMM4PlaybackTimingPlugin.Tests
             public long Frequency => 1_000_000;
             public long GetTimestamp() => ticks;
 
-            public void Sleep(TimeSpan duration) => ticks += PreviewFrameDeadlineWait.DurationToTimestampTicks(duration, Frequency);
+            public void Sleep(TimeSpan duration) => ticks += DeadlineTestTime.ToTimestampTicks(duration, Frequency);
 
             public bool TryPreciseWait(TimeSpan duration)
             {

@@ -32,7 +32,7 @@ flowchart TD
 2. `Draw` の開始時に、候補のソース、連番、ワーカーの `Task` とスレッドを照合します。終了時に `EndDraw()` の成功、例外やキャンセルの有無、パッチ構成とプレーヤーの状態を確認します。候補が最新でクロックが有効な場合に限り、待機に進みます。
 3. クロックは候補のメディア時刻を `Stopwatch` 上の期限に変換します。期限に達している場合や初回計算で500 msを超える場合は、追加待機を省きます。待機中は期限を再計算し、ソースの候補やクロックの世代が変わったら中断します。
 
-待機はWindowsの高分解能待機タイマーを優先し、利用できない場合は残り時間に応じて `Thread.Sleep`、`Thread.Yield`、短いスピン待機を使います。タイマーや `Sleep` に渡す1回分の待機時間は最大50 msで、通常の設定では残り約0.25 msからスピン待機を使います。待機する時点では、`Update` のロックは解放済みです。提示の成否は後続の `Present()` が確定します。[PreviewFrameDeadlineWait.cs](../src/YMM4PlaybackTimingPlugin/Playback/Pacing/PreviewFrameDeadlineWait.cs)・[PreviewPlaybackSession.cs](../src/YMM4PlaybackTimingPlugin/Playback/PreviewPlaybackSession.cs)
+待機にはWindowsの高分解能待機タイマーを優先します。タイマーが失敗を返した場合は、候補とクロックの世代が有効かを確認し、残り時間を再計算します。残り時間に応じて `Thread.Sleep` や `Thread.Yield` を使い、残り約0.25 ms以下では短いスピン待機を使います。タイマーや `Sleep` に渡す1回分の待機時間は最大50 msです。待機する時点では `Update` のロックは解放済みで、提示の成否は後続の `Present()` が確定します。[PreviewFrameDeadlineWait.cs](../src/YMM4PlaybackTimingPlugin/Playback/Pacing/PreviewFrameDeadlineWait.cs)・[PreviewPlaybackSession.cs](../src/YMM4PlaybackTimingPlugin/Playback/PreviewPlaybackSession.cs)
 
 ## 一時停止・シーク・速度変更
 
@@ -48,10 +48,10 @@ flowchart TD
 
 ## YMM4の再生ループを使った試験
 
-[Releaseビルド](README.md#ビルドと梱包)のあと、`warm-long` でYMM4の再生ループを事前に動かし、パッチ登録後の長時間再生を確認します。
+[Releaseビルド](README.md#ビルドと梱包)のあと、`warm-long` でYMM4の再生ループを事前に動かし、パッチ登録後に180フレーム分の再生が進むことを確認します。
 
 ```powershell
 dotnet run --project tests/YMM4PlaybackTimingPlugin.Tests -c Release --no-build -- --native-loop warm-long
 ```
 
-再生ループの試験は非表示のウィンドウハンドル（HWND）、小さな画像、実デバイスを使わない音声バックエンドを使います。確認対象はこの構成での再生ループとパッチの動作です。実際の音声出力やモニターの表示FPSを確認するには別途実機での測定が必要です。[IndependentNativeLoopTests.cs](../tests/YMM4PlaybackTimingPlugin.Tests/IndependentNativeLoopTests.cs)
+再生ループの試験には、非表示のウィンドウ、素材アイテムを持たない16 × 16 px・60 fpsのタイムライン、実デバイスを使わない音声バックエンドを使います。実際の音声出力やモニターの表示FPSを確認するには別途実機での測定が必要です。[IndependentNativeLoopTests.cs](../tests/YMM4PlaybackTimingPlugin.Tests/IndependentNativeLoopTests.cs)

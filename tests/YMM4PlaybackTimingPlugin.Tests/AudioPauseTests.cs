@@ -204,22 +204,15 @@ namespace YMM4PlaybackTimingPlugin.Tests
             Reject("restart exposes captured position by reference", c => c.Insert(seek - 1, new(System.Reflection.Emit.OpCodes.Ldloca_S, original[capture + 1].operand)));
             var stop = Array.FindIndex(original, c => c.Calls(native.AudioClock.Stop));
             Reject("duplicate audio Stop", c => c.Insert(stop, new CodeInstruction(original[stop])));
-            if (stop - capture == 10)
-            {
-                var legacy = original.Select(c => new CodeInstruction(c)).ToList();
-                legacy.RemoveRange(capture + 2, 5);
-                var legacyResult = PreviewNativePlaybackContract.Inspect(m => m == loop ? legacy : PatchProcessor.GetOriginalInstructions(m).ToArray());
-                Check(legacyResult.Available, "previous capture without Volume preservation rejected: " + legacyResult.Failure);
-                // YMM4 4.57 は音声バックエンドを交換する前に Volume を退避する。
-                // 同じバックエンドの読み取りだけが、従来の命令列への挿入として許可されることを確認する。
-                Reject("another getter in Volume capture", c => c[capture + 5].operand = native.AudioClock.BackendRateGetter);
-                Reject("another backend in Volume capture", c => c[capture + 4] = new(System.Reflection.Emit.OpCodes.Ldnull));
-                Reject("another owner in Volume capture", c => c[capture + 3] = new(System.Reflection.Emit.OpCodes.Nop));
-                Reject("Volume saved into the position local", c => c[capture + 6] = new CodeInstruction(original[capture + 1]));
-                var label = new System.Reflection.Emit.DynamicMethod("volumeEntry", typeof(void), Type.EmptyTypes).GetILGenerator().DefineLabel();
-                Reject("entry inside Volume capture", c => c[capture + 5].labels.Add(label));
-                Reject("branch inside Volume capture", c => c[capture + 2] = new(System.Reflection.Emit.OpCodes.Br_S, label));
-            }
+            Check(stop - capture == 10, "expected YMM4 4.58 Volume capture before Stop");
+            Reject("missing Volume capture", c => c.RemoveRange(capture + 2, 5));
+            Reject("another getter in Volume capture", c => c[capture + 5].operand = native.AudioClock.BackendRateGetter);
+            Reject("another backend in Volume capture", c => c[capture + 4] = new(System.Reflection.Emit.OpCodes.Ldnull));
+            Reject("another owner in Volume capture", c => c[capture + 3] = new(System.Reflection.Emit.OpCodes.Nop));
+            Reject("Volume saved into the position local", c => c[capture + 6] = new CodeInstruction(original[capture + 1]));
+            var label = new System.Reflection.Emit.DynamicMethod("volumeEntry", typeof(void), Type.EmptyTypes).GetILGenerator().DefineLabel();
+            Reject("entry inside Volume capture", c => c[capture + 5].labels.Add(label));
+            Reject("branch inside Volume capture", c => c[capture + 2] = new(System.Reflection.Emit.OpCodes.Br_S, label));
         }
 
         internal static void NativeHandoff()

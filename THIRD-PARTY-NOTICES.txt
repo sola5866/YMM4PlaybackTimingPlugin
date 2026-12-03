@@ -1,16 +1,16 @@
 Third-party notices
 
-The following copyright notices and MIT license apply to code in the .NET 10
-build of 0Harmony.dll from Lib.Harmony 2.4.2, embedded in the plugin assembly.
+The following copyright notices and MIT license apply to code in the .NET 11
+build of 0Harmony.dll from Lib.Harmony 3.0.0-rc.9, embedded in the plugin assembly.
 
-Harmony (Lib.Harmony 2.4.2)
+Harmony (Lib.Harmony 3.0.0-rc.9)
 Copyright (c) 2017 Andreas Pardeike
-https://github.com/pardeike/Harmony/blob/v2.4.2.0/LICENSE
+https://github.com/pardeike/Harmony/blob/v3.0.0-rc.9/LICENSE
 
-MonoMod.Core 1.3.3, MonoMod.Utils, MonoMod.Backports, and MonoMod.ILHelpers
+MonoMod.Core 1.4.0-prerelease.3, MonoMod.Utils, MonoMod.Backports, and MonoMod.ILHelpers
 Copyright (c) 2015 - 2020 0x0ade
 Copyright 2025 0x0ade, DaNike
-https://github.com/MonoMod/MonoMod/blob/aa4a8474906ded4423d222cdf9ea5cf884c32b5f/LICENSE
+https://github.com/MonoMod/MonoMod/blob/7d785f9811106a4828543f59eaed9140561fc161/LICENSE
 https://github.com/MonoMod/MonoMod/blob/a1b82852b2574742776af08818487b90b0bfab93/LICENSE
 
 iced x86/x64 instruction decoder (included by MonoMod.Core)

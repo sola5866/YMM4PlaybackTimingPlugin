@@ -180,8 +180,7 @@ namespace YMM4PlaybackTimingPlugin.Ymm4Connections.InternalHooks
                 && x.c.Calls(position)).Select(x => x.i).ToArray();
             Require(captures.Length == 1 && stopAt - captures[0] > 1, "Native audio rate position capture changed.");
             var capture = captures[0];
-            Require(stopAt - capture < 10
-                || HasVolumeCapture(audio, loop, codes, capture, stopAt), "Native audio rate position capture changed.");
+            Require(HasVolumeCapture(audio, loop, codes, capture, stopAt), "Native audio rate position capture changed.");
             var slot = LocalSlot(codes[capture + 1], store: true);
             Require(slot >= 0
                 && loop.GetMethodBody()!.LocalVariables[slot].LocalType == typeof(TimeSpan), "Native audio rate position local changed.");
@@ -201,8 +200,7 @@ namespace YMM4PlaybackTimingPlugin.Ymm4Connections.InternalHooks
             return (loop, capture);
         }
 
-        // YMM4 4.57 は音声バックエンドを停止・交換する前に Volume を退避する。
-        // 同じバックエンドに対するこの読み取りだけを、既知の命令列への挿入として認める。
+        // YMM4 4.58 は停止前に、再生位置と同じバックエンドから Volume を退避する。
         private static bool HasVolumeCapture(Type audio, MethodInfo loop, IReadOnlyList<CodeInstruction> codes, int capture, int stopAt)
         {
             if (capture < 2 || stopAt - capture != 10)

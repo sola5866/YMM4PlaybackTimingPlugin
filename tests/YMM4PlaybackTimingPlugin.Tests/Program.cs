@@ -41,17 +41,15 @@ var tests = new (string Name, Action Run)[]
     ("Pause during exchange and feature changes retain audio lifecycle", AudioPauseTests.PauseDuringExchange),
     ("Deadline wait reaches the candidate time", DeadlineWaitReachesCandidateTime),
     ("Precise wait removes deadline-window yields", PreciseWaitRemovesDeadlineWindowYields),
-    ("Wait profiles trade spin time for timer wait", WaitProfilesTradeSpinTimeForTimerWait),
     ("Player-owned high-resolution timer is available", ProcessLocalHighResolutionTimerIsAvailable),
     ("Late candidates bypass all waiting", LateCandidatesBypassAllWaiting),
-    ("Deadline wait separates anchor and phase timing", DeadlineWaitSeparatesAnchorAndPhaseTiming),
+    ("Deadline wait follows a corrected clock deadline", DeadlineWaitFollowsCorrectedDeadline),
     ("Sub-millisecond slices yield without a precise timer", SubMillisecondSlicesYield),
     ("Seek discontinuity cancels an in-progress deadline", SeekDiscontinuityCancelsInProgressDeadline),
     ("Seek invalidation prevents an old candidate from being reused", SeekInvalidationPreventsOldCandidateReuse),
     ("A newer candidate cancels an in-progress deadline", NewCandidateCancelsInProgressDeadline),
     ("Stopped playback never waits", StoppedPlaybackNeverWaits),
     ("Low-speed long deadlines bypass one frame without disabling", LowSpeedDeadlineBypassesOneFrame),
-    ("Optional phase diagnostics preserve deadline outcomes", PhaseDiagnosticsPreserveDeadlineOutcomes),
     ("Independent players do not share cancellation", IndependentPlayersDoNotShareCancellation),
     ("Timer absence and disposal select fallback", TimerAbsenceAndDisposalSelectFallback),
     ("Clock runtime frequency mismatch rejects waiting", FrequencyMismatchRejectsWaiting),
@@ -136,25 +134,6 @@ static void PreciseWaitRemovesDeadlineWindowYields()
     True(result.SpinCount > 0);
 }
 
-static void WaitProfilesTradeSpinTimeForTimerWait()
-{
-    var lowCpu = RunWaitProfile(PreviewFrameWaitProfile.LowCpu);
-    var balanced = RunWaitProfile(PreviewFrameWaitProfile.Balanced);
-    var lowJitter = RunWaitProfile(PreviewFrameWaitProfile.LowJitter);
-    True(lowCpu.SpinCount < balanced.SpinCount);
-    True(balanced.SpinCount < lowJitter.SpinCount);
-    True(lowCpu.PreciseWaitDurationTicks > balanced.PreciseWaitDurationTicks);
-    True(balanced.PreciseWaitDurationTicks > lowJitter.PreciseWaitDurationTicks);
-}
-
-static PreviewFrameDeadlineWaitResult RunWaitProfile(PreviewFrameWaitProfile profile)
-{
-    var clock = new PreviewPlaybackClockState(frequency: 1_000_000);
-    var runtime = new VirtualDeadlineRuntime(frequency: 1_000_000);
-    clock.Start(TimeSpan.Zero, playbackRatePercent: 100, timestamp: 0);
-    return PreviewFrameDeadlineWait.WaitUntil(clock, TimeSpan.FromMilliseconds(16), runtime, capturePhaseTimings: true, profile: profile);
-}
-
 static void LateCandidatesBypassAllWaiting()
 {
     var clock = new PreviewPlaybackClockState(frequency: 1_000_000);
@@ -164,7 +143,6 @@ static void LateCandidatesBypassAllWaiting()
     var result = PreviewFrameDeadlineWait.WaitUntil(clock, TimeSpan.FromMilliseconds(16), runtime);
     True(result.Completed);
     Equal("completed-late-bypass", result.Reason);
-    Equal(1, result.LateDeadlineBypassCount);
     Equal(0, result.CoarseWaitCount);
     Equal(0, result.PreciseWaitCount);
     Equal(0, result.YieldCount);
@@ -197,22 +175,14 @@ static void SubMillisecondSlicesYield()
     True(result.YieldCount >= 1);
 }
 
-static void DeadlineWaitSeparatesAnchorAndPhaseTiming()
+static void DeadlineWaitFollowsCorrectedDeadline()
 {
     var clock = new PreviewPlaybackClockState(frequency: 1_000_000);
     var runtime = new ReanchoringDeadlineRuntime(clock, frequency: 1_000_000);
     clock.Start(TimeSpan.Zero, playbackRatePercent: 100, timestamp: 0);
-    var result = PreviewFrameDeadlineWait.WaitUntil(
-        clock,
-        TimeSpan.FromMilliseconds(16),
-        runtime,
-        capturePhaseTimings: true);
+    var result = PreviewFrameDeadlineWait.WaitUntil(clock, TimeSpan.FromMilliseconds(16), runtime);
     True(result.Completed);
-    True(result.FinalDeadlineTimestamp > result.InitialDeadlineTimestamp);
-    Near(4, result.AnchorDeadlineShiftMilliseconds, 0.01);
-    True(result.CoarseWaitDurationMilliseconds > 0);
-    True(result.YieldDurationMilliseconds > 0);
-    True(result.SpinDurationMilliseconds > 0);
+    Equal(20_000L, runtime.GetTimestamp());
 }
 
 static void SeekDiscontinuityCancelsInProgressDeadline()
@@ -271,7 +241,6 @@ static void NewCandidateCancelsInProgressDeadline()
         clock,
         candidate.CandidateTime,
         runtime,
-        capturePhaseTimings: true,
         timelineSource: source,
         expectedSequence: candidate.Sequence);
 
@@ -295,46 +264,6 @@ static void LowSpeedDeadlineBypassesOneFrame()
     Equal("deadline-exceeded-500ms-frame-bypass", result.Reason);
     True(clock.GetSnapshot().Active);
     True(!clock.GetSnapshot().Disabled);
-}
-
-static void PhaseDiagnosticsPreserveDeadlineOutcomes()
-{
-    foreach (var precise in new[] { true, false })
-    {
-        foreach (var stopped in new[] { true, false })
-        {
-            foreach (var milliseconds in new[] { 16, 600 })
-            {
-                PreviewFrameDeadlineWaitResult Run(bool capture)
-                {
-                    var clock = new PreviewPlaybackClockState(1_000_000);
-                    var runtime = new VirtualDeadlineRuntime(1_000_000, precise);
-                    clock.Start(TimeSpan.Zero, 100, 0);
-                    if (stopped)
-                    {
-                        clock.Stop(TimeSpan.Zero, 0);
-                    }
-
-                    return PreviewFrameDeadlineWait.WaitUntil(clock, TimeSpan.FromMilliseconds(milliseconds), runtime, capturePhaseTimings: capture);
-                }
-                var measured = Run(true);
-                var normal = Run(false);
-                Equal(measured.Completed, normal.Completed);
-                Equal(measured.Reason, normal.Reason);
-                Equal(measured.StartTimestamp, normal.StartTimestamp);
-                Equal(measured.EndTimestamp, normal.EndTimestamp);
-                Equal(measured.InitialDeadlineTimestamp, normal.InitialDeadlineTimestamp);
-                Equal(measured.FinalDeadlineTimestamp, normal.FinalDeadlineTimestamp);
-                Equal(measured.CoarseWaitCount, normal.CoarseWaitCount);
-                Equal(measured.PreciseWaitCount, normal.PreciseWaitCount);
-                Equal(measured.YieldCount, normal.YieldCount);
-                Equal(measured.SpinCount, normal.SpinCount);
-                Equal(measured.RequestedMilliseconds, normal.RequestedMilliseconds);
-                Equal(measured.ActualMilliseconds, normal.ActualMilliseconds);
-                Equal(0L, normal.CoarseWaitDurationTicks + normal.PreciseWaitDurationTicks + normal.YieldDurationTicks + normal.SpinDurationTicks);
-            }
-        }
-    }
 }
 
 static void IndependentPlayersDoNotShareCancellation()
@@ -430,11 +359,19 @@ static void Equal<T>(T expected, T actual) where T : IEquatable<T>
     }
 }
 
-static void Near(double expected, double actual, double tolerance)
+internal static class DeadlineTestTime
 {
-    if (Math.Abs(expected - actual) > tolerance)
+    internal static long ToTimestampTicks(TimeSpan duration, long frequency)
     {
-        throw new InvalidOperationException($"expected {expected} +/- {tolerance}, actual {actual}");
+        if (duration <= TimeSpan.Zero || frequency <= 0)
+        {
+            return 0;
+        }
+
+        var ticks = Math.Ceiling(duration.TotalSeconds * frequency);
+        return double.IsFinite(ticks) && ticks < long.MaxValue
+            ? Math.Max(1, (long)ticks)
+            : long.MaxValue;
     }
 }
 
@@ -448,7 +385,7 @@ internal sealed class VirtualDeadlineRuntime(long frequency, bool preciseWaitSup
     public long GetTimestamp() => timestamp;
 
     public void Advance(TimeSpan duration) =>
-        timestamp += PreviewFrameDeadlineWait.DurationToTimestampTicks(duration, Frequency);
+        timestamp += DeadlineTestTime.ToTimestampTicks(duration, Frequency);
 
     public void Sleep(TimeSpan duration) => Advance(duration);
 
@@ -539,7 +476,7 @@ internal sealed class ReanchoringDeadlineRuntime(PreviewPlaybackClockState clock
 
     public void Sleep(TimeSpan duration)
     {
-        timestamp += PreviewFrameDeadlineWait.DurationToTimestampTicks(duration, Frequency);
+        timestamp += DeadlineTestTime.ToTimestampTicks(duration, Frequency);
         if (reanchored)
         {
             return;
@@ -580,7 +517,7 @@ internal sealed class SeekingDeadlineRuntime(PreviewPlaybackClockState clock, lo
 
     private void AdvanceAndSeek(TimeSpan duration)
     {
-        timestamp += PreviewFrameDeadlineWait.DurationToTimestampTicks(duration, Frequency);
+        timestamp += DeadlineTestTime.ToTimestampTicks(duration, Frequency);
         if (seeked)
         {
             return;
@@ -621,7 +558,7 @@ internal sealed class CandidateChangingDeadlineRuntime(object source, long frequ
 
     private void AdvanceAndChange(TimeSpan duration)
     {
-        timestamp += PreviewFrameDeadlineWait.DurationToTimestampTicks(duration, Frequency);
+        timestamp += DeadlineTestTime.ToTimestampTicks(duration, Frequency);
         if (changed)
         {
             return;

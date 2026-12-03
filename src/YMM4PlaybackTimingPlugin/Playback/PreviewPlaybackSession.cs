@@ -204,7 +204,7 @@ namespace YMM4PlaybackTimingPlugin.Playback
             try
             {
                 result = PreviewFrameDeadlineWait.WaitUntil(Clock, candidate, activeRuntime,
-                    capturePhaseTimings: false, timelineSource: source, expectedSequence: sequence);
+                    timelineSource: source, expectedSequence: sequence);
                 return true;
             }
             finally

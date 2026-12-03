@@ -19,8 +19,8 @@ jobs:
       run:
         shell: pwsh
     env:
-      YMM4_VERSION: '4.57.0.0'
-      YMM4_SHA256: fbc2da90bd78347a7b54eff030cb2d671c74e7223a420fe4e9cbfa852d503f7e
+      YMM4_VERSION: '4.58.0.0'
+      YMM4_SHA256: 88cd71150463233e58a20ddffb5af815449fc7b52839a7cc6c9813551fd031ca
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
@@ -38,10 +38,10 @@ jobs:
             throw "Tag '$env:GITHUB_REF_NAME' must match the project version 'v$version'."
           }
 
-      - name: Set up .NET 10
+      - name: Set up .NET 11
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: Download and verify YMM4 Lite
         run: |
